@@ -16,6 +16,7 @@ function crc32(buffer) {
 // Builds an archive the way streaming writers do: the local headers carry no sizes
 // (and no zip64 extra field), those are only in data descriptors and the central directory.
 // Files marked `sizesKnown` have them in the local header instead, and no data descriptor.
+// `version` sets the version needed to extract of the local header.
 function buildArchive(files) {
   var records = [];
   var directory = [];
@@ -29,7 +30,7 @@ function buildArchive(files) {
 
     var header = Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50, 0);
-    header.writeUInt16LE(20, 4);
+    header.writeUInt16LE(file.version || 20, 4);
     header.writeUInt16LE(flags, 6);
     header.writeUInt16LE(file.stored ? 0 : 8, 8);
     header.writeUInt16LE(name.length, 26);
