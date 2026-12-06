@@ -17,6 +17,7 @@ function crc32(buffer) {
 // (and no zip64 extra field), those are only in data descriptors and the central directory.
 // Files marked `sizesKnown` have them in the local header instead, and no data descriptor.
 // `version` sets the version needed to extract of the local header.
+// `encrypted` sets the encryption flag, the data stays as it is.
 function buildArchive(files) {
   var records = [];
   var directory = [];
@@ -26,7 +27,7 @@ function buildArchive(files) {
     var name = Buffer.from(file.name);
     var compressed = file.stored ? file.data : file.compressed || zlib.deflateRawSync(file.data);
     var crc = crc32(file.data);
-    var flags = file.sizesKnown ? 0 : 0x08;
+    var flags = (file.sizesKnown ? 0 : 0x08) | (file.encrypted ? 0x01 : 0);
 
     var header = Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50, 0);

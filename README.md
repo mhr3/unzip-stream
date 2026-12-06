@@ -39,6 +39,8 @@ fs.createReadStream('path/to/archive.zip')
 
 `Parse` emits the 'close' event once, when the whole archive has been parsed. Entries can still be in progress at that point. To know when your processing is done, wait for the streams the entries were piped into, for example for their 'finish' events.
 
+Entries that can't be extracted (encrypted ones, or ones that need an unsupported zip version) are reported with an 'error' event. They are still emitted, with `skip` set to `true` and no content.
+
 ### Parse zip by piping entries downstream
 
 If you `pipe` from unzip-stream the downstream components will receive each `entry` for further processing.   This allows for clean pipelines transforming zipfiles into unzipped data.
