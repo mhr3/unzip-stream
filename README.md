@@ -42,7 +42,7 @@ fs.createReadStream('path/to/archive.zip')
 
 `Parse` emits the 'close' event once, when no more of the archive will be parsed: at its end, or after an 'error' event. Entries can still be in progress at that point. To know when your processing is done, wait for the streams the entries were piped into, for example for their 'finish' events.
 
-Entries that can't be extracted (encrypted ones, or ones that need an unsupported zip version) are reported with an 'error' event, unless the `onSkippedEntry` option is set (see below). They are still emitted, with `skip` set to `true` and no content.
+Entries that can't be extracted (encrypted ones, ones compressed with anything but deflate, or ones that need an unsupported zip version) are reported with an 'error' event, unless the `onSkippedEntry` option is set (see below). They are still emitted, with `skip` set to `true` and no content.
 
 ### Parse zip by piping entries downstream
 
@@ -104,4 +104,4 @@ fs.createReadStream('path/to/archive.zip')
 
 ### What's missing?
 
-Currently ZIP files up to version 4.5 are supported (which includes Zip64 support - archives with 4GB+ files). There's no support for encrypted (password protected) zips, or symlinks. An entry that is stored without compression and followed by a data descriptor needs the descriptor to have its signature.
+Currently ZIP files up to version 4.5 are supported (which includes Zip64 support - archives with 4GB+ files). Entries have to be stored or deflated; other compression methods (bzip2, LZMA, Deflate64 and so on) are not supported. There's no support for encrypted (password protected) zips, or symlinks. An entry that is stored without compression and followed by a data descriptor needs the descriptor to have its signature.

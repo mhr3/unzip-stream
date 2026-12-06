@@ -9,6 +9,7 @@ var buildArchive = require('./helpers/buildArchive');
 
 var kinds = {
   "an encrypted entry": { encrypted: true },
+  "an entry w/ an unsupported compression method": { method: 12 },
   "an entry of an unsupported version": { version: 63 }
 };
 
@@ -101,33 +102,40 @@ Object.keys(skippable).forEach(function (kind) {
   });
 });
 
-test("parse archive w/ an encrypted entry and onSkippedEntry", function (t) {
-  var archive = buildArchive([
-    { name: 'skipped.txt', data: Buffer.from('content that is not extracted'), encrypted: true },
-    { name: 'file.txt', data: Buffer.from('file contents') }
-  ]);
-  var reasons = [];
-  var paths = [];
+var reasons = {
+  "an encrypted entry": 'Encrypted files are not supported!',
+  "an entry w/ an unsupported compression method": 'Compression method 12 is not supported'
+};
 
-  var unzipParser = unzip.Parse({
-    onSkippedEntry: function (entry, error) {
-      reasons.push(error.message);
-    }
-  });
-  unzipParser.on('error', function (err) {
-    throw err;
-  });
-  unzipParser.on('entry', function (entry) {
-    paths.push(entry.path);
-    entry.autodrain();
-  });
-  unzipParser.on('close', function () {
-    t.same(reasons, ['Encrypted files are not supported!'], 'reasons');
-    t.same(paths, ['skipped.txt', 'file.txt'], 'entries');
-    t.end();
-  });
+Object.keys(reasons).forEach(function (kind) {
+  test("parse archive w/ " + kind + " and onSkippedEntry", function (t) {
+    var archive = buildArchive([
+      Object.assign({ name: 'skipped.txt', data: Buffer.from('content that is not extracted') }, kinds[kind]),
+      { name: 'file.txt', data: Buffer.from('file contents') }
+    ]);
+    var reported = [];
+    var paths = [];
 
-  var source = new stream.PassThrough();
-  source.pipe(unzipParser);
-  source.end(archive);
+    var unzipParser = unzip.Parse({
+      onSkippedEntry: function (entry, error) {
+        reported.push(error.message);
+      }
+    });
+    unzipParser.on('error', function (err) {
+      throw err;
+    });
+    unzipParser.on('entry', function (entry) {
+      paths.push(entry.path);
+      entry.autodrain();
+    });
+    unzipParser.on('close', function () {
+      t.same(reported, [reasons[kind]], 'reasons');
+      t.same(paths, ['skipped.txt', 'file.txt'], 'entries');
+      t.end();
+    });
+
+    var source = new stream.PassThrough();
+    source.pipe(unzipParser);
+    source.end(archive);
+  });
 });

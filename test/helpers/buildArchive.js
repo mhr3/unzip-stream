@@ -21,6 +21,7 @@ function crc32(buffer) {
 // `version` sets the version needed to extract of the local header.
 // `encrypted` sets the encryption flag, the data stays as it is.
 // `dosDate` and `dosTime` set the modification date and time, `localExtra` the extra field of the local header.
+// `method` sets the compression method, the data stays as it is.
 function buildArchive(files) {
   var records = [];
   var directory = [];
@@ -31,13 +32,14 @@ function buildArchive(files) {
     var compressed = file.stored ? file.data : file.compressed || zlib.deflateRawSync(file.data);
     var crc = crc32(file.data);
     var flags = (file.sizesKnown ? 0 : 0x08) | (file.encrypted ? 0x01 : 0);
+    var method = file.method !== undefined ? file.method : file.stored ? 0 : 8;
     var localExtra = file.localExtra || Buffer.alloc(0);
 
     var header = Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50, 0);
     header.writeUInt16LE(file.version || 20, 4);
     header.writeUInt16LE(flags, 6);
-    header.writeUInt16LE(file.stored ? 0 : 8, 8);
+    header.writeUInt16LE(method, 8);
     header.writeUInt16LE(file.dosTime || 0, 10);
     header.writeUInt16LE(file.dosDate || 0, 12);
     header.writeUInt16LE(name.length, 26);
@@ -71,7 +73,7 @@ function buildArchive(files) {
     entry.writeUInt16LE(45, 4);
     entry.writeUInt16LE(file.zip64 ? 45 : 20, 6);
     entry.writeUInt16LE(flags, 8);
-    entry.writeUInt16LE(file.stored ? 0 : 8, 10);
+    entry.writeUInt16LE(method, 10);
     entry.writeUInt32LE(crc, 16);
     entry.writeUInt32LE(file.zip64 ? 0xffffffff : compressed.length, 20);
     entry.writeUInt32LE(file.zip64 ? 0xffffffff : file.data.length, 24);
