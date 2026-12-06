@@ -37,7 +37,7 @@ fs.createReadStream('path/to/archive.zip')
   });
 ```
 
-`Parse` emits the 'close' event once, when the whole archive has been parsed. Entries can still be in progress at that point. To know when your processing is done, wait for the streams the entries were piped into, for example for their 'finish' events.
+`Parse` emits the 'close' event once, when no more of the archive will be parsed: at its end, or after an 'error' event. Entries can still be in progress at that point. To know when your processing is done, wait for the streams the entries were piped into, for example for their 'finish' events.
 
 Entries that can't be extracted (encrypted ones, or ones that need an unsupported zip version) are reported with an 'error' event, unless the `onSkippedEntry` option is set (see below). They are still emitted, with `skip` set to `true` and no content.
 
@@ -73,7 +73,7 @@ fs.createReadStream('path/to/archive.zip')
 fs.createReadStream('path/to/archive.zip').pipe(unzip.Extract({ path: 'output/path' }));
 ```
 
-Extract will emit the 'close' event when the archive is fully extracted, do NOT use the 'finish' event, which can be emitted before the writing finishes.
+Extract emits the 'close' event once, when it is done writing: after the archive is fully extracted, or after an 'error' event once the files in progress are closed. An 'error' event before 'close' tells that the extraction is incomplete. Do NOT use the 'finish' event, which can be emitted before the writing finishes.
 
 ### Extra options
 The `Parse` and `Extract` methods allow passing an object with `decodeString` property which will be used to decode non-utf8 file names in the archive. If not specified a fallback will be used.
@@ -82,7 +82,7 @@ let parser = unzip.Parse({ decodeString: (buffer) => { return iconvLite.decode(b
 input.pipe(parser).pipe(...);
 ```
 
-An 'error' event stops input that is piped in: node unpipes the source, so the rest of the archive is not read and no 'close' event follows. To carry on after entries that can't be extracted, pass an `onSkippedEntry` function. It is called with the entry and an `Error` giving the reason, and no 'error' event is emitted for that entry.
+An 'error' event stops input that is piped in: node unpipes the source, so the rest of the archive is not read. The entry in progress ends where it is, and 'close' follows. To carry on after entries that can't be extracted, pass an `onSkippedEntry` function. It is called with the entry and an `Error` giving the reason, and no 'error' event is emitted for that entry.
 ```javascript
 let skipped = [];
 fs.createReadStream('path/to/archive.zip')
