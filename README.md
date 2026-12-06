@@ -101,9 +101,7 @@ fs.createReadStream('path/to/archive.zip')
   - Requires node.js 10.12 or newer, no dependencies
   - Added `entry.lastModified` and the `onSkippedEntry` option
   - 'close' is emitted exactly once, also after an 'error'
-  - `Extract` no longer runs out of file descriptors on large archives
-  - Entries compressed with anything but deflate are skipped with an error
-  - Fixes for archives that failed to parse
+  - Fixes for archives that failed to parse or extract
 - 0.3.0 - Added full support for Zip64
 - 0.2.3 - Fix compatibility with node4
 - 0.2.2 - Better handling of unicode file names
