@@ -29,6 +29,7 @@ fs.createReadStream('path/to/archive.zip')
     var filePath = entry.path;
     var type = entry.type; // 'Directory' or 'File'
     var size = entry.size; // might be undefined in some archives
+    var lastModified = entry.lastModified; // a Date, undefined if the archive has none
     if (filePath === "this IS the file I'm looking for") {
       entry.pipe(fs.createWriteStream('output/path'));
     } else {
@@ -36,6 +37,8 @@ fs.createReadStream('path/to/archive.zip')
     }
   });
 ```
+
+`entry.lastModified` comes from the unix timestamp of the entry if the archive stores one. Otherwise it is the MS-DOS date and time every entry has, which have a resolution of 2 seconds and no time zone, and are taken as local time.
 
 `Parse` emits the 'close' event once, when no more of the archive will be parsed: at its end, or after an 'error' event. Entries can still be in progress at that point. To know when your processing is done, wait for the streams the entries were piped into, for example for their 'finish' events.
 
