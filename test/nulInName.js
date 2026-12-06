@@ -1,8 +1,8 @@
 'use strict';
 
-var test = require('tap').test;
+var test = require('tape');
 var fs = require('fs');
-var temp = require('temp');
+var tempDir = require('./helpers/tempDir');
 var unzip = require('../');
 var buildArchive = require('./helpers/buildArchive');
 
@@ -39,7 +39,7 @@ function files(sizesKnown) {
   });
 
   test("extract archive w/ a null character in a file name, " + how, function (t) {
-    temp.mkdir('node-unzip-', function (err, dirPath) {
+    tempDir(function (err, dirPath) {
       if (err) {
         throw err;
       }

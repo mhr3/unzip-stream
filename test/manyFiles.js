@@ -1,9 +1,9 @@
 'use strict';
 
-var test = require('tap').test;
+var test = require('tape');
 var fs = require('fs');
 var path = require('path');
-var temp = require('temp');
+var tempDir = require('./helpers/tempDir');
 var unzip = require('../');
 var buildArchive = require('./helpers/buildArchive');
 
@@ -28,11 +28,11 @@ var archive = buildArchive(files);
       });
       return stream;
     };
-    t.tearDown(function () {
+    t.teardown(function () {
       fs.createWriteStream = createWriteStream;
     });
 
-    temp.mkdir('node-unzip-', function (err, dirPath) {
+    tempDir(function (err, dirPath) {
       if (err) {
         throw err;
       }

@@ -19,9 +19,7 @@
   },
   "devDependencies": {
     "dirdiff": ">= 0.0.1 < 1",
-    "stream-buffers": ">= 0.2.5 < 1",
-    "tap": "^11.0.1",
-    "temp": ">= 0.4.0 < 1"
+    "tape": "^5.11.0"
   },
   "directories": {
     "example": "examples",
@@ -38,7 +36,6 @@
   ],
   "main": "unzip.js",
   "scripts": {
-    "test": "tap ./test/*.js",
-    "coverage": "tap ./test/*.js --cov --coverage-report=html"
+    "test": "node test/helpers/runAll.js"
   }
 }
