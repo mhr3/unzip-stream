@@ -1,4 +1,4 @@
-# unzip-stream [![Build Status](https://github.com/mhr3/unzip-stream/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/mhr3/unzip-stream/actions/workflows/ci.yml)
+# unzip-stream [![Build Status](https://github.com/mhr3/unzip-stream/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mhr3/unzip-stream/actions/workflows/ci.yml)
 
 Streaming cross-platform unzip tool written in node.js.
 
