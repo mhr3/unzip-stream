@@ -83,28 +83,29 @@ testArchive("data descriptor of an empty stored file, followed by what reads as 
   { name: 'PK\u0003\u0004.txt', path: 'PK\u2665\u2666.txt', data: Buffer.from('file named like a record') }
 ]);
 
-// accepted as long as it has its signature
-testArchive("data descriptor w/ signature and a wrong uncompressed size", [
-  { name: 'file.txt', data: Buffer.alloc(3000, 'unzip-stream '), wrongSizeInDescriptor: true },
-  trailingFile
-]);
+// the entry is fine, but its data descriptor can't be told from something that only looks like one
+var wrongSizes = {
+  "data descriptor w/ a wrong uncompressed size": { expected: /Invalid data descriptor/ },
+  "data descriptor w/o signature and w/ a wrong uncompressed size": { unsignedDescriptor: true, expected: /Invalid data descriptor/ },
+  // the end of a stored entry is never found
+  "data descriptor of a stored entry w/ a wrong uncompressed size": { stored: true, expected: /invalid state/ }
+};
 
-test("data descriptor w/o signature and w/ a wrong uncompressed size", function (t) {
-  var archive = buildArchive([
-    { name: 'file.txt', data: Buffer.alloc(3000, 'unzip-stream '), unsignedDescriptor: true, wrongSizeInDescriptor: true },
-    trailingFile
-  ]);
+Object.keys(wrongSizes).forEach(function (name) {
+  test(name, function (t) {
+    var file = Object.assign({ name: 'file.txt', data: Buffer.alloc(3000, 'unzip-stream '), wrongSizeInDescriptor: true }, wrongSizes[name]);
 
-  var unzipParser = unzip.Parse();
-  unzipParser.on('error', function (err) {
-    t.equal(err.message, 'Invalid data descriptor in zip file');
-    t.end();
+    var unzipParser = unzip.Parse();
+    unzipParser.on('error', function (err) {
+      t.match(err.message, file.expected);
+      t.end();
+    });
+    unzipParser.on('entry', function (entry) {
+      entry.autodrain();
+    });
+
+    unzipParser.end(buildArchive([file, trailingFile]));
   });
-  unzipParser.on('entry', function (entry) {
-    entry.autodrain();
-  });
-
-  unzipParser.end(archive);
 });
 
 // a descriptor signature followed by the compressed size of the data preceding it
@@ -127,10 +128,12 @@ testArchive("complete data descriptor inside deflated data", [
   trailingFile
 ]);
 
-// stored data has no end marker, a descriptor is told apart by what follows it
+// Stored data has no end marker. A descriptor in it, complete w/ a record after it, is told apart by
+// its uncompressed size, which has to be the same as the compressed one.
 var storedData = withFakeDescriptor(Buffer.alloc(2048, 'x'), 1000, 1000);
+storedData.writeUInt32LE(0x02014b50, 1016);
 
-testArchive("data descriptor signature and matching compressed size inside stored data", [
+testArchive("data descriptor w/ a wrong uncompressed size inside stored data", [
   { name: 'file.bin', data: storedData, stored: true },
   trailingFile
 ]);
