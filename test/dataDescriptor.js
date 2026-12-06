@@ -78,6 +78,11 @@ testArchive("data descriptor w/o signature of an empty deflated file", [
   ]);
 });
 
+testArchive("data descriptor of an empty stored file, followed by what reads as two records", [
+  { name: 'empty.txt', data: Buffer.alloc(0), stored: true },
+  { name: 'PK\u0003\u0004.txt', path: 'PK\u2665\u2666.txt', data: Buffer.from('file named like a record') }
+]);
+
 // accepted as long as it has its signature
 testArchive("data descriptor w/ signature and a wrong uncompressed size", [
   { name: 'file.txt', data: Buffer.alloc(3000, 'unzip-stream '), wrongSizeInDescriptor: true },
