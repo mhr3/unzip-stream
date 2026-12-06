@@ -16,6 +16,7 @@ function crc32(buffer) {
 // Builds an archive the way streaming writers do: the local headers carry no sizes
 // (and no zip64 extra field), those are only in data descriptors and the central directory.
 // Files marked `sizesKnown` have them in the local header instead, and no data descriptor.
+// `unsignedDescriptor` leaves out the signature of the data descriptor.
 // `version` sets the version needed to extract of the local header.
 // `encrypted` sets the encryption flag, the data stays as it is.
 // `dosDate` and `dosTime` set the modification date and time, `localExtra` the extra field of the local header.
@@ -41,16 +42,19 @@ function buildArchive(files) {
     header.writeUInt16LE(name.length, 26);
     header.writeUInt16LE(localExtra.length, 28);
 
-    var descriptor = Buffer.alloc(file.sizesKnown ? 0 : file.zip64 ? 24 : 16);
+    var signatureSize = file.unsignedDescriptor ? 0 : 4;
+    var descriptor = Buffer.alloc(file.sizesKnown ? 0 : signatureSize + (file.zip64 ? 20 : 12));
     if (file.sizesKnown) {
       header.writeUInt32LE(crc, 14);
       header.writeUInt32LE(compressed.length, 18);
       header.writeUInt32LE(file.data.length, 22);
     } else {
-      descriptor.writeUInt32LE(0x08074b50, 0);
-      descriptor.writeUInt32LE(crc, 4);
-      descriptor.writeUInt32LE(compressed.length, 8);
-      descriptor.writeUInt32LE(file.data.length, file.zip64 ? 16 : 12);
+      if (signatureSize) {
+        descriptor.writeUInt32LE(0x08074b50, 0);
+      }
+      descriptor.writeUInt32LE(crc, signatureSize);
+      descriptor.writeUInt32LE(compressed.length, signatureSize + 4);
+      descriptor.writeUInt32LE(file.data.length, signatureSize + (file.zip64 ? 12 : 8));
     }
 
     var extra = Buffer.alloc(file.zip64 ? 20 : 0);

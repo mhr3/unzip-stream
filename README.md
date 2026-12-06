@@ -104,4 +104,4 @@ fs.createReadStream('path/to/archive.zip')
 
 ### What's missing?
 
-Currently ZIP files up to version 4.5 are supported (which includes Zip64 support - archives with 4GB+ files). There's no support for encrypted (password protected) zips, or symlinks.
+Currently ZIP files up to version 4.5 are supported (which includes Zip64 support - archives with 4GB+ files). There's no support for encrypted (password protected) zips, or symlinks. An entry that is stored without compression and followed by a data descriptor needs the descriptor to have its signature.

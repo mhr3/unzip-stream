@@ -52,6 +52,22 @@ testArchive("data descriptor of an empty deflated file", [
   trailingFile
 ]);
 
+// the signature of a data descriptor is optional, the second file's is followed by the central directory
+testArchive("data descriptors w/o signature", [
+  { name: 'file.txt', data: Buffer.alloc(3000, 'unzip-stream '), unsignedDescriptor: true },
+  { name: 'trailing.txt', data: Buffer.from('trailing file'), unsignedDescriptor: true }
+]);
+
+testArchive("zip64 data descriptor w/o signature", [
+  { name: 'file.txt', data: Buffer.alloc(3000, 'unzip-stream '), zip64: true, unsignedDescriptor: true },
+  trailingFile
+]);
+
+testArchive("data descriptor w/o signature of an empty deflated file", [
+  { name: 'empty.txt', data: Buffer.alloc(0), unsignedDescriptor: true },
+  trailingFile
+]);
+
 // a descriptor signature followed by the compressed size of the data preceding it
 function withFakeDescriptor(data, offset, compressedSize) {
   data.writeUInt32LE(0x08074b50, offset);
