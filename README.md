@@ -98,18 +98,12 @@ fs.createReadStream('path/to/archive.zip')
 ### Change history
 
 - 0.4.0
-  - Requires node.js 10.12 or newer, and has no dependencies any more
-  - `Parse` and `Extract` emit 'close' exactly once, also after an 'error' event
-  - `Parse` emits 'close' only once the data of every entry has been inflated, so an entry that is neither read nor drained can hold it back
-  - `Extract` writes at most 16 files at a time, instead of running out of file descriptors on archives with many files
-  - Entries that can't be extracted end right away, and the new `onSkippedEntry` option lets you carry on after them
-  - Entries compressed with anything but deflate are skipped with an error. This includes Deflate64, which used to work for some data and fail for the rest
-  - Entries with a null character in their file name are rejected with an error
-  - Deflated entries end where their compressed data ends, whatever the data looks like
-  - Data descriptors are accepted without their signature after deflated entries, and have to give the right uncompressed size
-  - Added `entry.lastModified`
-  - Archives that name their OS in the zip version they need are no longer refused
-  - Malformed extra fields no longer crash the parser, and a unicode path extra field no longer takes in the fields after it
+  - Requires node.js 10.12 or newer, no dependencies
+  - Added `entry.lastModified` and the `onSkippedEntry` option
+  - 'close' is emitted exactly once, also after an 'error'
+  - `Extract` no longer runs out of file descriptors on large archives
+  - Entries compressed with anything but deflate are skipped with an error
+  - Fixes for archives that failed to parse
 - 0.3.0 - Added full support for Zip64
 - 0.2.3 - Fix compatibility with node4
 - 0.2.2 - Better handling of unicode file names
