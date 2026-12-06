@@ -24,14 +24,14 @@ function buildArchive(files) {
 
   files.forEach(function (file) {
     var name = Buffer.from(file.name);
-    var compressed = file.compressed || zlib.deflateRawSync(file.data);
+    var compressed = file.stored ? file.data : file.compressed || zlib.deflateRawSync(file.data);
     var crc = crc32(file.data);
 
     var header = Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50, 0);
     header.writeUInt16LE(20, 4);
     header.writeUInt16LE(0x08, 6);
-    header.writeUInt16LE(8, 8);
+    header.writeUInt16LE(file.stored ? 0 : 8, 8);
     header.writeUInt16LE(name.length, 26);
 
     var descriptor = Buffer.alloc(file.zip64 ? 24 : 16);
@@ -53,7 +53,7 @@ function buildArchive(files) {
     entry.writeUInt16LE(45, 4);
     entry.writeUInt16LE(file.zip64 ? 45 : 20, 6);
     entry.writeUInt16LE(0x08, 8);
-    entry.writeUInt16LE(8, 10);
+    entry.writeUInt16LE(file.stored ? 0 : 8, 10);
     entry.writeUInt32LE(crc, 16);
     entry.writeUInt32LE(file.zip64 ? 0xffffffff : compressed.length, 20);
     entry.writeUInt32LE(file.zip64 ? 0xffffffff : file.data.length, 24);
@@ -125,15 +125,68 @@ testArchive("data descriptor of an empty deflated file", [
   trailingFile
 ]);
 
+// a descriptor signature followed by the compressed size of the data preceding it
+function withFakeDescriptor(data, offset, compressedSize) {
+  data.writeUInt32LE(0x08074b50, offset);
+  data.writeUInt32LE(compressedSize, offset + 8);
+  return data;
+}
+
 // a stored deflate block puts the data into the archive verbatim, behind its 5 byte header
-var data = Buffer.alloc(2048, 'x');
-data.writeUInt32LE(0x08074b50, 1000);
-data.writeUInt32LE(1005, 1008);
+var data = withFakeDescriptor(Buffer.alloc(2048, 'x'), 1000, 1005);
+// a record after the descriptor makes it complete, only inflating shows it's inside the data
+data.writeUInt32LE(0x02014b50, 1016);
 var blockHeader = Buffer.from([0x01, 0, 0, 0, 0]);
 blockHeader.writeUInt16LE(data.length, 1);
 blockHeader.writeUInt16LE(~data.length & 0xffff, 3);
 
-testArchive("data descriptor signature and matching compressed size inside file data", [
+testArchive("complete data descriptor inside deflated data", [
   { name: 'file.bin', data: data, compressed: Buffer.concat([blockHeader, data]) },
   trailingFile
 ]);
+
+// stored data has no end marker, a descriptor is told apart by what follows it
+var storedData = withFakeDescriptor(Buffer.alloc(2048, 'x'), 1000, 1000);
+
+testArchive("data descriptor signature and matching compressed size inside stored data", [
+  { name: 'file.bin', data: storedData, stored: true },
+  trailingFile
+]);
+
+test("corrupt deflated data in an entry w/ data descriptor", function (t) {
+  var archive = buildArchive([
+    { name: 'file.bin', data: Buffer.alloc(0), compressed: Buffer.alloc(64, 0xff) },
+    trailingFile
+  ]);
+  var errors = [];
+
+  var unzipParser = unzip.Parse();
+  unzipParser.on('error', function (err) {
+    errors.push(err);
+  });
+  unzipParser.on('entry', function (entry) {
+    entry.autodrain();
+  });
+  unzipParser.once('close', function () {
+    t.equal(errors.length, 1, 'error emitted before the parser finished');
+    t.end();
+  });
+
+  unzipParser.end(archive);
+});
+
+test("archive truncated inside a data descriptor", function (t) {
+  var compressed = zlib.deflateRawSync(trailingFile.data);
+  var archive = buildArchive([trailingFile]).slice(0, 30 + trailingFile.name.length + compressed.length + 8);
+
+  var unzipParser = unzip.Parse();
+  unzipParser.on('error', function (err) {
+    t.match(err.message, /invalid state/);
+    t.end();
+  });
+  unzipParser.on('entry', function (entry) {
+    entry.autodrain();
+  });
+
+  unzipParser.end(archive);
+});
