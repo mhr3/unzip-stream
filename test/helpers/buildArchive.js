@@ -18,6 +18,7 @@ function crc32(buffer) {
 // Files marked `sizesKnown` have them in the local header instead, and no data descriptor.
 // `version` sets the version needed to extract of the local header.
 // `encrypted` sets the encryption flag, the data stays as it is.
+// `dosDate` and `dosTime` set the modification date and time, `localExtra` the extra field of the local header.
 function buildArchive(files) {
   var records = [];
   var directory = [];
@@ -28,13 +29,17 @@ function buildArchive(files) {
     var compressed = file.stored ? file.data : file.compressed || zlib.deflateRawSync(file.data);
     var crc = crc32(file.data);
     var flags = (file.sizesKnown ? 0 : 0x08) | (file.encrypted ? 0x01 : 0);
+    var localExtra = file.localExtra || Buffer.alloc(0);
 
     var header = Buffer.alloc(30);
     header.writeUInt32LE(0x04034b50, 0);
     header.writeUInt16LE(file.version || 20, 4);
     header.writeUInt16LE(flags, 6);
     header.writeUInt16LE(file.stored ? 0 : 8, 8);
+    header.writeUInt16LE(file.dosTime || 0, 10);
+    header.writeUInt16LE(file.dosDate || 0, 12);
     header.writeUInt16LE(name.length, 26);
+    header.writeUInt16LE(localExtra.length, 28);
 
     var descriptor = Buffer.alloc(file.sizesKnown ? 0 : file.zip64 ? 24 : 16);
     if (file.sizesKnown) {
@@ -67,11 +72,13 @@ function buildArchive(files) {
     entry.writeUInt32LE(file.zip64 ? 0xffffffff : file.data.length, 24);
     entry.writeUInt16LE(name.length, 28);
     entry.writeUInt16LE(extra.length, 30);
+    entry.writeUInt16LE(file.dosTime || 0, 12);
+    entry.writeUInt16LE(file.dosDate || 0, 14);
     entry.writeUInt32LE(offset, 42);
 
-    records.push(header, name, compressed, descriptor);
+    records.push(header, name, localExtra, compressed, descriptor);
     directory.push(entry, name, extra);
-    offset += header.length + name.length + compressed.length + descriptor.length;
+    offset += header.length + name.length + localExtra.length + compressed.length + descriptor.length;
   });
 
   directory = Buffer.concat(directory);
