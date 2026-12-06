@@ -21,7 +21,7 @@ function testArchive(name, files) {
       unzipParser.on('entry', function (entry) {
         var file = files[entryCount++];
         var chunks = [];
-        t.equal(entry.path, file.name, 'entry path');
+        t.equal(entry.path, file.path || file.name, 'entry path');
         entry.on('data', function (chunk) {
           chunks.push(chunk);
         });
@@ -67,6 +67,40 @@ testArchive("data descriptor w/o signature of an empty deflated file", [
   { name: 'empty.txt', data: Buffer.alloc(0), unsignedDescriptor: true },
   trailingFile
 ]);
+
+// With the next file name starting like a record, "a record follows" also holds for the layout
+// w/ 8 byte sizes, 8 bytes further on. Only the uncompressed size tells which layout it is.
+// (File names are read as cp437, where the two bytes after "PK" are symbols.)
+[false, true].forEach(function (unsignedDescriptor) {
+  testArchive("data descriptor " + (unsignedDescriptor ? "w/o" : "w/") + " signature of an empty file, followed by what reads as two records", [
+    { name: 'empty.txt', data: Buffer.alloc(0), unsignedDescriptor: unsignedDescriptor },
+    { name: 'PK\u0003\u0004.txt', path: 'PK\u2665\u2666.txt', data: Buffer.from('file named like a record') }
+  ]);
+});
+
+// accepted as long as it has its signature
+testArchive("data descriptor w/ signature and a wrong uncompressed size", [
+  { name: 'file.txt', data: Buffer.alloc(3000, 'unzip-stream '), wrongSizeInDescriptor: true },
+  trailingFile
+]);
+
+test("data descriptor w/o signature and w/ a wrong uncompressed size", function (t) {
+  var archive = buildArchive([
+    { name: 'file.txt', data: Buffer.alloc(3000, 'unzip-stream '), unsignedDescriptor: true, wrongSizeInDescriptor: true },
+    trailingFile
+  ]);
+
+  var unzipParser = unzip.Parse();
+  unzipParser.on('error', function (err) {
+    t.equal(err.message, 'Invalid data descriptor in zip file');
+    t.end();
+  });
+  unzipParser.on('entry', function (entry) {
+    entry.autodrain();
+  });
+
+  unzipParser.end(archive);
+});
 
 // a descriptor signature followed by the compressed size of the data preceding it
 function withFakeDescriptor(data, offset, compressedSize) {
