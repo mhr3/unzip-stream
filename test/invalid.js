@@ -18,6 +18,7 @@ test("parse archive w/ no signature", function (t) {
     if (err.message.indexOf('Not a valid') === -1) {
       throw new Error('Expected invalid archive error');
     }
+    gotError = true;
     t.end();
   });
 
