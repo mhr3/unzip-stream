@@ -5,6 +5,7 @@ var fs = require('fs');
 var path = require('path');
 var stream = require('stream');
 var temp = require('temp');
+var zlib = require('zlib');
 var unzip = require('../');
 var buildArchive = require('./helpers/buildArchive');
 
@@ -111,5 +112,28 @@ Object.keys(failures).forEach(function (failure) {
         feed(unzipExtractor, archive, piped);
       });
     });
+  });
+});
+
+// The entry inflates to more than the stream buffers hold, so its inflater only gets to the end of
+// the data, where it is cut short, once the entry is read. The parser is done with the archive long before.
+[false, true].forEach(function (piped) {
+  test("parse deflate data cut short in an entry that is read late" + (piped ? ", piped in" : ", written directly"), function (t) {
+    var contents = Buffer.alloc(1000000);
+    var deflated = zlib.deflateRawSync(contents);
+    var archive = buildArchive([
+      { name: 'cut.bin', data: contents, compressed: deflated.slice(0, deflated.length - 4), sizesKnown: true },
+      file('z.txt', true)
+    ]);
+
+    var unzipParser = unzip.Parse();
+    expectErrorThenOneClose(t, unzipParser);
+    unzipParser.on('entry', function (entry) {
+      setTimeout(function () {
+        entry.autodrain();
+      }, 100);
+    });
+
+    feed(unzipParser, archive, piped);
   });
 });
