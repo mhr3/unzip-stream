@@ -40,7 +40,7 @@ fs.createReadStream('path/to/archive.zip')
 
 `entry.lastModified` comes from the unix timestamp of the entry if the archive stores one. Otherwise it is the MS-DOS date and time every entry has, which have a resolution of 2 seconds and no time zone, and are taken as local time.
 
-`Parse` emits the 'close' event once, when no more of the archive will be parsed: at its end, or after an 'error' event. Entries can still be in progress at that point. To know when your processing is done, wait for the streams the entries were piped into, for example for their 'finish' events.
+`Parse` emits the 'close' event once, when no more of the archive will be parsed: at its end, or after an 'error' event. By then the data of every entry has been inflated, so an 'error' for corrupt data comes before it. An entry that is neither read nor drained can hold 'close' back for good. Entries can still be on their way to whoever reads them at that point: to know when your processing is done, wait for the streams the entries were piped into, for example for their 'finish' events.
 
 Entries that can't be extracted (encrypted ones, ones compressed with anything but deflate, or ones that need an unsupported zip version) are reported with an 'error' event, unless the `onSkippedEntry` option is set (see below). They are still emitted, with `skip` set to `true` and no content.
 
