@@ -13,6 +13,8 @@ Please note that the zip file format isn't really meant to be processed by strea
 $ npm install unzip-stream
 ```
 
+Requires node.js 10.12 or newer.
+
 ## Quick Examples
 
 ### Parse zip file contents
@@ -95,6 +97,15 @@ fs.createReadStream('path/to/archive.zip')
 
 ### Change history
 
+- 0.4.0
+  - Requires node.js 10.12 or newer, no dependencies
+  - Added `entry.lastModified` and the `onSkippedEntry` option
+  - 'close' is emitted exactly once, also after an 'error'
+  - Fixes for archives that failed to parse or extract
+- 0.3.5 - Fix archives with Zip64 data descriptors, or with data that looks like a zip signature
+- 0.3.4 - Errors for entries that can't be extracted are emitted by the parser, where they can be handled
+- 0.3.2 - Fix path traversal with `..` inside file names
+- 0.3.1 - Pass options given to Extract() on to the parser, fix a crash on short timestamp fields
 - 0.3.0 - Added full support for Zip64
 - 0.2.3 - Fix compatibility with node4
 - 0.2.2 - Better handling of unicode file names
