@@ -1,6 +1,6 @@
 'use strict';
 
-var test = require('tap').test;
+var test = require('tape');
 var zlib = require('zlib');
 var unzip = require('../');
 var buildArchive = require('./helpers/buildArchive');

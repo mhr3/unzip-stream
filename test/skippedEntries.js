@@ -1,9 +1,9 @@
 'use strict';
 
-var test = require('tap').test;
+var test = require('tape');
 var fs = require('fs');
 var stream = require('stream');
-var temp = require('temp');
+var tempDir = require('./helpers/tempDir');
 var unzip = require('../');
 var buildArchive = require('./helpers/buildArchive');
 
@@ -45,7 +45,7 @@ Object.keys(kinds).forEach(function (kind) {
   });
 
   test("extract archive w/ " + kind, function (t) {
-    temp.mkdir('node-unzip-', function (err, dirPath) {
+    tempDir(function (err, dirPath) {
       if (err) {
         throw err;
       }
@@ -74,7 +74,7 @@ Object.keys(skippable).forEach(function (kind) {
   var archive = buildArchive([skipped, { name: 'file.txt', data: Buffer.from('file contents'), sizesKnown: true }]);
 
   test("extract piped archive w/ " + kind + " and onSkippedEntry", function (t) {
-    temp.mkdir('node-unzip-', function (err, dirPath) {
+    tempDir(function (err, dirPath) {
       if (err) {
         throw err;
       }

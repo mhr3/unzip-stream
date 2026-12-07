@@ -1,9 +1,9 @@
 'use strict';
 
-var test = require('tap').test;
+var test = require('tape');
 var fs = require('fs');
 var path = require('path');
-var temp = require('temp');
+var tempDir = require('./helpers/tempDir');
 var unzip = require('../');
 var buildArchive = require('./helpers/buildArchive');
 
@@ -14,7 +14,7 @@ test("extract goes on after a directory that can't be created", function (t) {
     { name: 'other.txt', data: Buffer.from('other file'), sizesKnown: true }
   ]);
 
-  temp.mkdir('node-unzip-', function (err, dirPath) {
+  tempDir(function (err, dirPath) {
     if (err) {
       throw err;
     }

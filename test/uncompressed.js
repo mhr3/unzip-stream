@@ -1,9 +1,9 @@
 'use strict';
 
-var test = require('tap').test;
+var test = require('tape');
 var fs = require('fs');
 var path = require('path');
-var temp = require('temp');
+var tempDir = require('./helpers/tempDir');
 var dirdiff = require('dirdiff');
 var unzip = require('../');
 
@@ -22,7 +22,7 @@ test("parse uncompressed archive", function (t) {
 test("extract uncompressed archive", function (t) {
   var archive = path.join(__dirname, '../testData/uncompressed/archive.zip');
 
-  temp.mkdir('node-unzip-', function (err, dirPath) {
+  tempDir(function (err, dirPath) {
     if (err) {
       throw err;
     }

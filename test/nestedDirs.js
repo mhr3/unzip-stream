@@ -1,16 +1,16 @@
 'use strict';
 
-var test = require('tap').test;
+var test = require('tape');
 var fs = require('fs');
 var path = require('path');
-var temp = require('temp');
+var tempDir = require('./helpers/tempDir');
 var dirdiff = require('dirdiff');
 var unzip = require('../');
 
 test("extract archive w/o directory entries into a missing directory", function (t) {
   var archive = path.join(__dirname, '../testData/nested-dirs/archive.zip');
 
-  temp.mkdir('node-unzip-', function (err, dirPath) {
+  tempDir(function (err, dirPath) {
     if (err) {
       throw err;
     }

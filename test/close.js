@@ -1,9 +1,9 @@
 'use strict';
 
-var test = require('tap').test;
+var test = require('tape');
 var fs = require('fs');
 var path = require('path');
-var temp = require('temp');
+var tempDir = require('./helpers/tempDir');
 var unzip = require('../');
 
 var archive = path.join(__dirname, '../testData/compressed-standard/archive.zip');
@@ -43,7 +43,7 @@ test("parser emits 'close' once when its entries are consumed", function (t) {
 });
 
 test("extractor emits 'close' once when it is read from", function (t) {
-  temp.mkdir('node-unzip-', function (err, dirPath) {
+  tempDir(function (err, dirPath) {
     if (err) {
       throw err;
     }
