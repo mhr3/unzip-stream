@@ -36,6 +36,6 @@
   ],
   "main": "unzip.js",
   "scripts": {
-    "test": "node test/helpers/runAll.js"
+    "test": "tape test/*.js"
   }
 }

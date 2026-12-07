@@ -12,6 +12,8 @@ jobs:
   test:
     name: Node ${{ matrix.node }}
     runs-on: ubuntu-latest
+    # a test that never ends would otherwise hold the job for hours
+    timeout-minutes: 5
     strategy:
       fail-fast: false
       matrix:
